@@ -1,6 +1,12 @@
 import { Api } from 'datatables.net';
 import Button from '../Button';
-import { addClass, createElement } from '../util';
+import {
+	activeElement,
+	addClass,
+	createElement,
+	eventTarget,
+	querySelectorAllWithRoot
+} from '../util';
 import { IContentConfig, IContentPlugin } from './content';
 
 interface HTMLDropdown extends HTMLDivElement {
@@ -53,8 +59,10 @@ interface IEventDropdownClose extends Event {
  * @param e Event or null to close all others
  */
 export function close(e: IEventDropdownClose | null = null) {
-	document.querySelectorAll<HTMLDropdown>('div.dtcc-dropdown').forEach((el) => {
-		if (e === null || !el.contains(e.target as Node)) {
+	let target = e ? eventTarget(e) : null;
+
+	querySelectorAllWithRoot<HTMLDropdown>(target, 'div.dtcc-dropdown').forEach((el) => {
+		if (e === null || !el.contains(target)) {
 			el._close();
 
 			if (!e._closed) {
@@ -146,15 +154,17 @@ function attachDropdown(dropdown: HTMLDropdown, dt: Api, btn: Button, autoFocus:
 			return;
 		}
 
+		let target = eventTarget(e);
+
 		// If the click is inside the dropdown, ignore it - we don't want to immediately close
-		if (e.target === dropdown || dropdown.contains(e.target)) {
+		if (target === dropdown || dropdown.contains(target)) {
 			return;
 		}
 
 		// If there is currently a datetime picker visible on the page, assume that it belongs to
 		// this dropdown. Don't want to close while operating on the picker.
-		let datetime = document.querySelector('div.dt-datetime');
-		if (datetime && (e.target === datetime || datetime.contains(e.target))) {
+		let datetime = querySelectorAllWithRoot(dropdown, 'div.dt-datetime')[0];
+		if (datetime && (target === datetime || datetime.contains(target))) {
 			return;
 		}
 
@@ -225,7 +235,7 @@ function focusCapture(dropdown: HTMLDropdown, host: HTMLButtonElement) {
 		var elements: HTMLElement[] = Array.from(
 			dropdown.querySelectorAll('a, button, input, select')
 		);
-		var active = document.activeElement as HTMLElement;
+		var active = activeElement() as HTMLElement;
 
 		// An escape key should close the dropdown
 		if (e.key === 'Escape') {
